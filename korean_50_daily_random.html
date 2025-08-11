@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Daily 50 Korean Words — Hangul, Pronunciation & Meaning</title>
+  <meta name="description" content="A daily-changing set of 50 Korean words for English-speaking learners. Shows Hangul, romanization (reading) and English meaning. Play Korean pronunciation with one click." />
+  <style>
+    :root{--bg:#f7fafc;--card:#ffffff;--muted:#6b7280;--accent:#0ea5a4}
+    body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial; background:var(--bg);color:#0f172a;margin:0;padding:24px}
+    .container{max-width:980px;margin:0 auto}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:6px 0 0;color:var(--muted)}
+    .controls{display:flex;gap:8px}
+    button{background:var(--accent);color:white;border:0;padding:8px 12px;border-radius:10px;cursor:pointer}
+    button.secondary{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+    .card{background:var(--card);padding:12px;border-radius:12px;box-shadow:0 6px 14px rgba(2,6,23,0.06)}
+    .hangul{font-size:22px;font-weight:700}
+    .reading{color:var(--muted);margin-top:6px}
+    .meaning{margin-top:8px}
+    .small{font-size:13px;color:var(--muted)}
+    footer{margin-top:18px;color:var(--muted);font-size:13px}
+    @media (max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}}
+    @media (max-width:520px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Daily 50 Korean Words</h1>
+        <p class="lead">For English-speaking learners — Hangul, romanization, and meaning. The set updates automatically every day.</p>
+      </div>
+      <div class="controls">
+        <button id="refresh">Refresh (pick today's 50)</button>
+        <button class="secondary" id="playAll">Play All</button>
+      </div>
+    </header>
+
+    <main id="wordsGrid" class="grid" aria-live="polite"></main>
+
+    <footer>
+      <div class="small">Tip: click the play icon to hear the Korean pronunciation (uses your browser's speech synthesis — allow sound).</div>
+    </footer>
+  </div>
+
+  <script>
+    // ======================
+    // WORD POOL (approx. 100 common Korean words)
+    // Each entry: [Hangul, reading, english meaning]
+    // You can edit this list to add or remove words.
+    const WORD_POOL = [
+      ['안녕하세요','annyeonghaseyo','Hello (formal)'],
+      ['감사합니다','gamsahamnida','Thank you'],
+      ['미안합니다','mianhamnida','I'm sorry'],
+      ['네','ne','Yes'],
+      ['아니요','aniyo','No'],
+      ['사랑','sarang','Love'],
+      ['사람','saram','Person'],
+      ['가족','gajok','Family'],
+      ['친구','chingu','Friend'],
+      ['학교','hakgyo','School'],
+      ['선생님','seonsaengnim','Teacher'],
+      ['학생','haksaeng','Student'],
+      ['책','chaek','Book'],
+      ['공책','gongchaek','Notebook'],
+      ['컴퓨터','keompyuteo','Computer'],
+      ['인터넷','inteonet','Internet'],
+      ['음식','eumsik','Food'],
+      ['밥','bap','Cooked rice / meal'],
+      ['김치','kimchi','Kimchi (Korean fermented veg)'],
+      ['물','mul','Water'],
+      ['커피','keopi','Coffee'],
+      ['차','cha','Tea'],
+      ['음악','eumak','Music'],
+      ['영화','yeonghwa','Movie'],
+      ['여행','yeohaeng','Travel'],
+      ['도시','dosi','City'],
+      ['마을','maeul','Village/town'],
+      ['집','jip','House / home'],
+      ['방','bang','Room'],
+      ['시장','sijang','Market'],
+      ['가게','gage','Store / shop'],
+      ['식당','sikdang','Restaurant'],
+      ['의사','uisa','Doctor'],
+      ['병원','byeongwon','Hospital'],
+      ['약국','yakguk','Pharmacy'],
+      ['돈','don','Money'],
+      ['가격','gagyeok','Price'],
+      ['할인','halin','Discount'],
+      ['표','pyo','Ticket'],
+      ['비행기','bihaenggi','Airplane'],
+      ['기차','gicha','Train'],
+      ['버스','beoseu','Bus'],
+      ['택시','taeksi','Taxi'],
+      ['지하철','jihacheol','Subway / metro'],
+      ['날씨','nalssi','Weather'],
+      ['비','bi','Rain'],
+      ['눈','nun','Snow'],
+      ['바람','baram','Wind'],
+      ['하늘','haneul','Sky'],
+      ['산','san','Mountain'],
+      ['바다','bada','Sea / ocean'],
+      ['강','gang','River'],
+      ['길','gil','Road / street'],
+      ['공원','gongwon','Park'],
+      ['산책','sanchaek','Walk / stroll'],
+      ['쇼핑','syoping','Shopping'],
+      ['선물','seonmul','Gift'],
+      ['생일','saengil','Birthday'],
+      ['결혼','gyeolhon','Marriage / wedding'],
+      ['아이','ai','Child'],
+      ['어른','eoreun','Adult'],
+      ['꽃','kkot','Flower'],
+      ['나무','namu','Tree'],
+      ['과일','gwail','Fruit'],
+      ['사과','sagwa','Apple'],
+      ['바나나','banana','Banana'],
+      ['포도','podo','Grape'],
+      ['한국','Hanguk','Korea'],
+      ['서울','Seoul','Seoul (capital)'],
+      ['한국어','hangugeo','Korean language'],
+      ['영어','yeongeo','English language'],
+      ['공부','gongbu','Study'],
+      ['숙제','sukje','Homework'],
+      ['수업','sueop','Class / lesson'],
+      ['시험','siheom','Exam'],
+      ['질문','jilmun','Question'],
+      ['대답','daedap','Answer'],
+      ['사진','sajin','Photo'],
+      ['카메라','kamera','Camera'],
+      ['영화관','yeonghwagwan','Cinema'],
+      ['음식점','eumsikjeom','Restaurant (formal)'],
+      ['라면','ramyeon','Instant noodles / ramen'],
+      ['불고기','bulgogi','Bulgogi (Korean BBQ beef)'],
+      ['비빔밥','bibimbap','Bibimbap (mixed rice)'],
+      ['된장찌개','doenjangjjigae','Soybean paste stew'],
+      ['축구','chukgu','Soccer / football'],
+      ['야구','yagu','Baseball'],
+      ['운동','undong','Exercise / sports'],
+      ['병','byeong','Illness / disease'],
+      ['약','yak','Medicine / drug'],
+      ['전화','jeonhwa','Telephone / call'],
+      ['문자','munja','Text message'],
+      ['이메일','imeil','Email'],
+      ['회사','hoesa','Company / workplace'],
+      ['일','il','Work / job'],
+      ['월요일','woryoil','Monday'],
+      ['화요일','hwayoil','Tuesday'],
+      ['수요일','suyoil','Wednesday'],
+      ['목요일','mogeoyoil','Thursday'],
+      ['금요일','geumyoil','Friday'],
+      ['토요일','toyoil','Saturday'],
+      ['일요일','iryoil','Sunday']
+    ];
+
+    // ======================
+    // Utilities: seeded RNG from date
+    // Mulberry32 PRNG
+    function mulberry32(a) {
+      return function() {
+        var t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      }
+    }
+
+    // create numeric seed from date string 'YYYYMMDD'
+    function dateSeed(date) {
+      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      // simple seed using year/month/day
+      return d.getFullYear()*10000 + (d.getMonth()+1)*100 + d.getDate();
+    }
+
+    function pickDailyWords(pool, count) {
+      const seed = dateSeed(new Date());
+      const rng = mulberry32(seed);
+      const idxs = [];
+      const poolLen = pool.length;
+      const used = new Set();
+      while (idxs.length < Math.min(count, poolLen)) {
+        const r = Math.floor(rng() * poolLen);
+        if (!used.has(r)) { used.add(r); idxs.push(r); }
+      }
+      return idxs.map(i => pool[i]);
+    }
+
+    // render
+    const grid = document.getElementById('wordsGrid');
+    function render(words) {
+      grid.innerHTML = '';
+      words.forEach((w, i) => {
+        const card = document.createElement('div'); card.className = 'card';
+        card.innerHTML = `
+          <div class="hangul">${w[0]} <button data-index="${i}" aria-label="play" title="Play pronunciation">🔊</button></div>
+          <div class="reading">${w[1]}</div>
+          <div class="meaning">${w[2]}</div>
+        `;
+        grid.appendChild(card);
+      });
+      // attach play handlers
+      grid.querySelectorAll('button[data-index]').forEach(btn => {
+        btn.addEventListener('click', (e)=>{
+          const idx = Number(e.currentTarget.getAttribute('data-index'));
+          speak(words[idx][0]);
+        });
+      });
+    }
+
+    // speak (uses Web Speech API)
+    function speak(text) {
+      if (!('speechSynthesis' in window)) { alert('Speech synthesis not supported in this browser.'); return; }
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR';
+      // some browsers use rate or pitch tweaks; keep defaults
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    }
+
+    // initial render
+    let todaysWords = pickDailyWords(WORD_POOL, 50);
+    render(todaysWords);
+
+    // controls
+    document.getElementById('refresh').addEventListener('click', ()=>{
+      // re-pick using the same date seed (will produce same selection) but allow shuffle for different order
+      // to keep deterministic daily selection but randomize order for display, re-seed with date+hash
+      const seed = dateSeed(new Date());
+      const rng = mulberry32(seed + 12345);
+      todaysWords = todaysWords.slice();
+      // Fisher-Yates shuffle using rng
+      for (let i = todaysWords.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [todaysWords[i], todaysWords[j]] = [todaysWords[j], todaysWords[i]];
+      }
+      render(todaysWords);
+    });
+
+    document.getElementById('playAll').addEventListener('click', async ()=>{
+      for (let i = 0; i < todaysWords.length; i++){
+        speak(todaysWords[i][0]);
+        // wait briefly between words
+        await new Promise(res=>setTimeout(res, 700));
+      }
+    });
+
+    // accessibility: allow keyboard to focus play buttons
+    document.addEventListener('keydown', (e)=>{
+      if (e.key === 'r' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); document.getElementById('refresh').click(); }
+    });
+
+  </script>
+</body>
+</html>
